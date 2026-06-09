@@ -1,0 +1,238 @@
+{
+  "info": {
+    "_postman_id": "fintech-wallet-api",
+    "name": "Fintech Wallet API",
+    "description": "Fintech wallet backend — auth, wallet, orders, withdrawals, admin, idempotency, correlation IDs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "idempotencyKey", "value": "{{$guid}}" },
+    { "key": "correlationId", "value": "{{$guid}}" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('token', json.data.token.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jane@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "item": [
+        {
+          "name": "Get Balance",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/wallets/balance"
+          }
+        },
+        {
+          "name": "Topup",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"100.0000\"\n}"
+            },
+            "url": "{{baseUrl}}/wallets/topup"
+          }
+        },
+        {
+          "name": "History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/wallets/history?per_page=15"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products & Orders",
+      "item": [
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/products"
+          }
+        },
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"product_id\": 1, \"quantity\": 1 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/orders"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Withdrawals",
+      "item": [
+        {
+          "name": "Request Withdrawal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" },
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"50.0000\",\n  \"payout_details\": {\n    \"account_number\": \"1234567890\",\n    \"bank_code\": \"CHASE\",\n    \"account_name\": \"Jane Doe\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/withdrawals"
+          }
+        },
+        {
+          "name": "List Withdrawals",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/withdrawals"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ledger",
+      "item": [
+        {
+          "name": "Ledger Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/ledger/summary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Pending Withdrawals",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/admin/withdrawals/pending"
+          }
+        },
+        {
+          "name": "Approve Withdrawal",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/admin/withdrawals/1/approve"
+          }
+        },
+        {
+          "name": "Reject Withdrawal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Correlation-ID", "value": "{{correlationId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Invalid payout details\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/withdrawals/1/reject"
+          }
+        },
+        {
+          "name": "Report - Wallet Balance",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/admin/reports/wallet-balance"
+          }
+        },
+        {
+          "name": "Report - Failed Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Correlation-ID", "value": "{{correlationId}}" }],
+            "url": "{{baseUrl}}/admin/reports/failed-transactions"
+          }
+        }
+      ]
+    }
+  ]
+}
